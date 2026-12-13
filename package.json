@@ -1,0 +1,26 @@
+{
+  "name": "slow-life-lakeside",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host localhost"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "~0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "~0.180.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.4.0"
+  }
+}
