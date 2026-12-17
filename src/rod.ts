@@ -1,9 +1,50 @@
 import * as T from 'three'
+import { Model } from './shapes'
 import { surface } from './landscape'
+import { aura, colors, level, rods } from './market'
+import type { Progress } from './data'
 import type { Fishing } from './fishing'
 
+// Trace the flexible rod with sparks, lightning or a winding golden crest.
+export class RodLight {
+  private trail=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({
+    size:.021,transparent:true,depthWrite:false,blending:T.AdditiveBlending
+  }))
+  private coords=new T.BufferAttribute(new Float32Array(168*3),3)
+  private point=new T.Vector3()
+  constructor(parent:T.Group){
+    this.trail.geometry.setAttribute('position',this.coords)
+    this.trail.frustumCulled=false
+    this.trail.visible=false
+    parent.add(this.trail)
+  }
+  update(n:number,t:number,segments?:T.Mesh[]){
+    this.trail.visible=n>=5
+    if(!this.trail.visible) return
+    const count=n<7?18:n<9?85:168
+    this.trail.geometry.setDrawRange(0,count)
+    this.trail.material.color.set(n>=9?0xffc059:0x97dbff)
+    this.trail.material.opacity=.69+.26*Math.sin(t*6)
+    for(let i=0;i<count;i++){
+      const u=n<7?(i/count+t*.46)%1:i/count
+      const j=u*17
+      if(segments) this.point.lerpVectors(segments[Math.floor(j)].position,segments[Math.ceil(j)].position,j-Math.floor(j))
+      else this.point.set(0,.05+2*u,0)
+      const a=u*19+t*4
+      const r=n<7?.06:n<9?.052*Math.sin(i*13+Math.floor(t*12)):.068+.024*Math.sin(2*a)
+      this.coords.setXYZ(i,Math.cos(a)*r,this.point.y,this.point.z+Math.sin(a)*r)
+    }
+    this.coords.needsUpdate=true
+  }
+}
+
 export class Rod {
+  private second=new T.Group()
+  private forearm=new T.Mesh(new T.CylinderGeometry(.055,.09,1,14),surface(0x41584e))
+  private elbow=new T.Vector3(-.45,-.59,-.25)
+  private wrist=new T.Vector3()
   private grip = new T.Group()
+  private glow=new RodLight(this.grip)
   private segments: T.Mesh[] = []
   private line = new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     transparent:true,color:0xebf6eb,opacity:.75
@@ -16,12 +57,14 @@ export class Rod {
   private bend = new T.Vector3()
   private up = new T.Vector3(0,1,0)
   private crank = new T.Group()
+  private graphite=surface(0x2b373d)
+  private sleeve=surface(0x41584e)
   constructor(scene:T.Scene,private camera:T.PerspectiveCamera) {
-    const graphite = surface(0x2b373d)
+    const graphite = this.graphite
     const brass = surface(0xd8a960)
     const cork=surface(0xb98550)
     const skin=surface(0xc38760)
-    const sleeve=surface(0x41584e)
+    const sleeve=this.sleeve
     const cylinder = (parent:T.Object3D,mat:T.Material,top:number,base:number,len:number,x:number,y:number,z:number,angle=0) => {
       const mesh=new T.Mesh(new T.CylinderGeometry(top,base,len,12),mat)
       mesh.rotation.z=angle
@@ -72,7 +115,15 @@ export class Rod {
         segment.add(guide)
       }
     }
-    this.camera.add(this.grip)
+    const glove=new Model().oval(0xd89772,0,.018,0,.06,.083,.052,0,0,2)
+    for(let i=0;i<4;i++) glove.oval(0xd89772,.043,.073-.031*i,-.027,.05,.018,.021,0,0,1)
+    glove.oval(0xcf895e,.029,.052,.029,.045,.024,.026,.66,0,1)
+    glove.oval(0x527569,-.04,-.038,.016,.068,.062,.064,0,0,1)
+    this.second.add(glove.mesh())
+    this.second.position.set(-.067,.187,.012)
+    this.grip.add(this.second)
+    this.camera.add(this.grip,this.forearm)
+    this.forearm.layers.set(1)
     this.grip.traverse(object=>object.layers.set(1))
     this.camera.layers.enable(1)
     const red = new T.MeshStandardMaterial({color:0xff5032,emissive:0xde3517,emissiveIntensity:.62})
@@ -88,8 +139,14 @@ export class Rod {
     scene.add(this.line,this.marker,this.bobber,camera)
   }
   tipWorld() { return this.grip.localToWorld(this.tip.clone()) }
-  update(f:Fishing,t:number,dt:number,visible:boolean,wind:number) {
-    this.grip.visible=visible
+  update(f:Fishing,t:number,dt:number,visible:boolean,wind:number,p:Progress,shake:number,thirdTip?:T.Vector3) {
+    this.graphite.color.set(rods[p.rod].color)
+    this.graphite.emissive.set(aura(level(p)))
+    this.graphite.emissiveIntensity=.6+.28*Math.sin(t*(level(p)>=7?13:3))
+    this.forearm.material.color.set(colors[p.outfit])
+    this.sleeve.color.copy(this.forearm.material.color)
+    this.grip.visible=visible && !thirdTip
+    this.forearm.visible=visible && !thirdTip && f.stage==='fight' && f.weight>=10
     this.marker.visible=visible && f.stage==='charge' && f.valid
     this.marker.position.copy(f.target)
     this.marker.position.y=.035
@@ -97,9 +154,17 @@ export class Rod {
     if (!visible) return
     const charge = f.stage==='charge' ? f.power : 0
     const cast = f.stage==='cast' ? Math.max(0,1-f.time*3.2) : 0
-    const flex = f.stage==='fight' ? f.tension*.99 : f.stage==='bite' ? .46 : 0
-    this.grip.position.set(.288,-.24+Math.sin(t*1.8)*.004,-.54)
-    this.grip.rotation.set(-1.11 + charge*.85 + cast*.82 + flex*.22,0,.105+Math.sin(t*.69)*.008,'ZXY')
+    this.second.visible=f.stage==='fight' && f.weight>=10
+    const tremor=shake*f.impact*(Math.sin(t*31)*.015+Math.sin(t*47)*.006)
+    const flex = (f.stage==='fight' ? f.tension*(f.heavy?1.21:.99) : f.stage==='bite' ? .6+.38*Math.exp(-4*f.time) : f.twitch?.19:0)+tremor*5
+    this.grip.position.set((this.second.visible?.211:.288)+tremor,-.24+tremor-(f.stage==='bite'?.035:0)+Math.sin(t*1.8)*.004,-.54)
+    this.grip.rotation.set(-1.11+tremor + charge*.85 + cast*.82 + flex*.22,0,.105+Math.sin(t*.69)*.008,'ZXY')
+    if(this.second.visible){
+      this.wrist.set(-.04,-.038,.016).add(this.second.position).applyQuaternion(this.grip.quaternion).add(this.grip.position)
+      this.forearm.position.lerpVectors(this.elbow,this.wrist,.5)
+      this.forearm.scale.y=this.wrist.distanceTo(this.elbow)
+      this.forearm.quaternion.setFromUnitVectors(this.up,this.wrist.sub(this.elbow).normalize())
+    }
     if(f.holding && f.stage==='fight') this.crank.rotation.x+=dt*11
     this.tip.set(0,.377,0)
     this.segments.forEach((mesh,i)=>{
@@ -109,11 +174,12 @@ export class Rod {
       mesh.quaternion.setFromUnitVectors(this.up,this.bend)
       this.tip.addScaledVector(this.bend,.12)
     })
+    this.glow.update(level(p),t,this.segments)
     if(!this.line.visible) return
     this.bobber.position.copy(f.float)
     this.bobber.rotation.z=Math.sin(t*3)*.1+(f.twitch ? Math.sin(t*26)*.26 : 0)
     this.bobber.scale.setScalar(1+Math.min(.48,f.distance/45))
-    const tip=this.tipWorld()
+    const tip=thirdTip??this.tipWorld()
     const coords=this.line.geometry.attributes.position
     for(let i=0;i<coords.count;i++){
       const ratio=i/(coords.count-1)

@@ -4,6 +4,7 @@ import { surface, texture, random } from './landscape'
 import { approach, inCabin, onDock, onPorch, ground, type Progress } from './data'
 
 export class Cabin {
+  chair=new T.Group()
   private door = new T.Group()
   private light = new T.PointLight(0xffad54,0,11,1.6)
   private hearth = new T.PointLight(0xff923c,4,7,1.6)
@@ -174,6 +175,8 @@ export class Cabin {
       }
     }
     this.lampAt(-1.66,1.61,14.16)
+    const dockParts=this.staticParts
+    this.staticParts=new Map()
     for(const x of [-1.34,-.55]) {
       for(const z of [17.48,18.18]) this.box(this.dark,x,.9,z,.09,.58,.09)
       this.box(this.trim,x,1.32,17.86,.14,.08,1.07)
@@ -183,6 +186,14 @@ export class Cabin {
       this.box(this.wood,-.945,1.13,17.44+i*.14,.9,.064,.126)
       this.box(this.wood,-.945,1.26+i*.135,18.18+i*.032,.88,.119,.07,0,.24)
     }
+    for(const [mat,parts] of this.staticParts){
+      const mesh=new T.Mesh(mergeGeometries(parts).translate(.945,-.61,-17.8),mat)
+      mesh.castShadow=mesh.receiveShadow=true
+      this.chair.add(mesh)
+    }
+    this.staticParts=dockParts
+    this.chair.position.set(-.945,.61,17.8)
+    this.scene.add(this.chair)
     const bag=surface(0x49614d)
     this.box(bag,1.12,.815,17.2,.68,.4,.45)
     this.box(this.trim,1.12,1.03,17.2,.72,.08,.47)
@@ -190,7 +201,9 @@ export class Cabin {
     this.post(1.2,.87,18.02,.26,.5,this.metal)
     this.post(1.2,1.125,18.02,.28,.035,bag)
   }
+  place=0
   canMove(x:number,z:number) {
+    if((this.place===2||this.place===9) && !onDock(x,z) && !(x>-4.41 && x<14 && z>26.2 && z<37.7)) return false
     if(Math.abs(x)>48 || Math.abs(z)>48 || (!onDock(x,z) && ground(x,z)<.12)) return false
     if(z<26.99 && z>13.8 && Math.abs(x)>1.37 && Math.abs(x)<2.02) return false
     if(x>-1.57 && x<-.32 && z>17.12 && z<18.73 || x>.55 && x<1.65 && z>16.74 && z<18.5) return false
@@ -206,6 +219,7 @@ export class Cabin {
   interaction(p:Progress,seated:boolean) {
     if(seated) return 'Đứng dậy'
     if(Math.hypot(p.x+.94,p.z-17.76)<1.95) return 'Ngồi ngắm hồ'
+    if(Math.hypot(p.x+2.7,p.z-28)<1.92) return 'Lửa trại'
     if(Math.hypot(p.x-9.1,p.z-28.42)<1.07 && p.z<29) return this.lit ? 'Tắt đèn' : 'Bật đèn'
     if(Math.hypot(p.x-8,p.z-29)<1.97 && Math.abs(p.z-29)>.32) return p.door ? 'Đóng cửa' : 'Mở cửa'
     if(inCabin(p.x,p.z) && Math.hypot(p.x-5.68,p.z-33.65)<2.5) return 'Nghỉ ngơi'

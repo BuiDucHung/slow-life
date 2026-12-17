@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host localhost",
+    "test": "node tests/fishing.mjs && node tests/online.mjs",
+    "lan": "npm run build && vite preview --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host localhost"
   },
@@ -14,7 +16,8 @@
     "lucide-react": "^1.91.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "three": "~0.180.0"
+    "three": "~0.180.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",

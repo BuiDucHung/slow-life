@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { places } from './collection'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import type { EnvironmentController } from './environment'
 import { clamp, type Quality } from './data'
@@ -13,7 +14,7 @@ void main() {
 const skyFragment = `
 varying vec3 vDirection;
 uniform vec3 sun, horizon, zenith;
-uniform float day, clouds, time, warm;
+uniform float day, clouds, time, warm, polar;
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx)*0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -37,6 +38,12 @@ void main(){
   col = mix(col, mix(horizon, vec3(1.25,1.17,1.06)*(.08+day),.42) * (.93+warm*.16),cloud*.87);
   vec2 star = vec2(atan(d.z,d.x),asin(d.y))*390.;
   col += (1.-day)*smoothstep(.999,1.,hash(floor(star)))*(1.-smoothstep(.06,.49,length(fract(star)-.5)))*1.8;
+  if(polar>.5){
+    float x=atan(d.x,-d.z);
+    float ribbon=h-.32-.11*sin(x*4.+time*.22)-.045*cos(x*9.-time*.28);
+    float beam=(.5+.5*noise(vec2(x*180.,time*.45)))*exp(-max(0.,ribbon)*6.);
+    col+=mix(vec3(.025,.83,.55),vec3(.47,.19,.81),smoothstep(.0,.26,ribbon))*beam*smoothstep(-.045,.03,ribbon)*(1.-day);
+  }
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -53,7 +60,8 @@ void main(){
 const lakeFragment = `
 uniform sampler2D tDiffuse, normals;
 uniform float time, wind, rain, day, warm;
-uniform vec3 sun;
+uniform vec3 sun, waterColor;
+uniform vec4 shadowFish;
 uniform vec2 drift;
 uniform vec4 rings[5];
 varying vec4 vMirror;
@@ -91,9 +99,12 @@ void main(){
   uv+=slopes*vec2(.16,.29)*clamp(12./distanceToEye,.2,1.);
   vec3 refl=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
   float depth=1.-smoothstep(.54,1.,length(p/vec2(32.,25.)));
-  vec3 water=mix(vec3(.075,.19,.128),vec3(.014,.082,.094),depth)*(.16+day*.88);
+  vec3 water=mix(waterColor*1.45,waterColor*.64,depth)*(.16+day*.88);
+  vec2 delta=(p-shadowFish.xy)/vec2(1.,.32);
+  float shade=1.-smoothstep(.3,1.,length(delta)/max(.01,shadowFish.z));
   float shine=pow(max(0.,dot(reflect(-sun,normal),view)),420.);
   vec3 col=mix(water,refl*vec3(.85,.94,.96),fresnel);
+  col*=1.-shade*shadowFish.w*.78;
   col+=vec3(1.,.89-warm*.26,.72-warm*.34)*shine*day*3.8+vec3(.51,.64,.59)*crest*(.24+day);
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
@@ -108,7 +119,7 @@ export class Atmosphere {
   private rings = Array.from({length:5},()=> new T.Vector4(0,0,-100,0))
   private ringIndex = 0
   private skyUniforms = {
-    horizon: {value:new T.Color()}, zenith: {value:new T.Color()}, sun:{value:this.direction},
+    polar:{value:0}, horizon: {value:new T.Color()}, zenith: {value:new T.Color()}, sun:{value:this.direction},
     day:{value:1}, clouds:{value:0}, time:{value:0}, warm:{value:0}
   }
   private sky = new T.Mesh(new T.SphereGeometry(320,48,28),
@@ -128,16 +139,18 @@ export class Atmosphere {
   }))
   private quality: Quality = 'high'
   private frame = 0
-  constructor(scene:T.Scene) {
+  private previousPlace=-1
+  private previousDepth=false
+  constructor(private scene:T.Scene) {
     this.sky.frustumCulled = false
     this.sky.renderOrder = -10
     const normals = new T.TextureLoader().load('/textures/water.jpg')
     normals.wrapS = normals.wrapT = T.RepeatWrapping
-    this.lake = new Reflector(new T.PlaneGeometry(74,62),{
+    this.lake = new Reflector(new T.PlaneGeometry(470,470),{
       textureWidth:768,textureHeight:512,multisample:0,clipBias:0.002,
       shader:{ name:'Pine Lake', vertexShader:lakeVertex,fragmentShader:lakeFragment,
         uniforms: {color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}, normals:{value:null},
-          rings:{value:null},time:{value:0}, wind:{value:0},rain:{value:0},day:{value:1},
+          shadowFish:{value:new T.Vector4()}, waterColor:{value:new T.Color()}, rings:{value:null},time:{value:0}, wind:{value:0},rain:{value:0},day:{value:1},
           warm:{value:0},sun:{value:null},drift:{value:new T.Vector2()} } }
     })
     this.lake.rotation.x = -Math.PI / 2
@@ -168,9 +181,15 @@ export class Atmosphere {
       dust[i+2] = Math.random()*30+10
     }
     this.motes.geometry.setAttribute('position',new T.BufferAttribute(dust,3))
+    this.sun.layers.enable(2)
+    this.ambient.layers.enable(2)
     scene.fog = this.fog
     scene.add(this.sky,this.lake,this.sun,this.sun.target,this.ambient,this.drops,this.spray,this.motes)
   }
+  shadow(x:number,z:number,size:number,strength:number) {
+    this.lakeUniforms.shadowFish.value.set(x,z,size,strength)
+  }
+  private submerged=new T.Color(0x195268)
   setQuality(q:Quality) {
     this.quality = q
     const size = {low:320,medium:576,high:1024}[q]
@@ -186,9 +205,17 @@ export class Atmosphere {
     this.splashTime = t
     this.spray.position.set(point.x,0,point.z)
   }
-  update(env:EnvironmentController, camera:T.Camera,t:number, inside:boolean) {
+  update(env:EnvironmentController, camera:T.Camera,t:number, inside:boolean, place:number) {
     const {daylight:day,warmth:warm,cloud,mist,rain,wind,direction} = env
     const u = this.skyUniforms
+    const below=camera.position.y<0
+    if(this.previousPlace!==place || this.previousDepth!==below) this.frame=0
+    this.previousPlace=place
+    this.previousDepth=below
+    this.scene.background=below?this.submerged:null
+    camera.layers.mask=below?4:3
+    u.polar.value=place===5?1:0
+    this.lakeUniforms.waterColor.value.set(places[place].water)
     this.sky.position.copy(camera.position)
     this.direction.set(env.sunX,env.altitude,env.sunZ).normalize()
     u.day.value = day
@@ -201,7 +228,11 @@ export class Atmosphere {
     u.horizon.value.set(0xcde1e0).lerp(temp.set(0xffce92),warm).lerp(temp.set(0xa7b5b4),mist*0.85)
       .lerp(temp.set(0x314764),1-day)
     this.fog.color.copy(u.horizon.value)
-    this.fog.density = 0.009 + mist*0.023 + rain*0.004
+    this.fog.density = (place===0?.009:.005) + mist*0.017 + rain*0.004
+    if(below){
+      this.fog.color.copy(this.submerged)
+      this.fog.density=.125
+    }
     this.sun.position.copy(this.direction)
     this.sun.position.y = Math.max(0.2,Math.abs(this.direction.y))
     this.sun.position.normalize().multiplyScalar(72).add(this.sun.target.position)
@@ -217,7 +248,8 @@ export class Atmosphere {
     w.warm.value = warm
     w.drift.value.set(Math.sin(direction),Math.cos(direction))
     this.motes.position.set(Math.sin(t*.16)*1.8,Math.sin(t*.49)*.32,Math.cos(t*.3))
-    this.motes.material.opacity = (1-rain)*(.54+warm*.34)
+    this.motes.material.opacity = (1-rain)*(.54+warm*.34+.45*(1-day))
+    this.motes.material.size=.026+.046*(1-day)
     const age = t-this.splashTime
     this.spray.visible = age < .65
     if (this.spray.visible) {
@@ -237,7 +269,7 @@ export class Atmosphere {
       const x = camera.position.x + (i * 7.357 % 28) - 14
       const z = camera.position.z + (i * 5.531 % 28) - 14
       const y = 15 - (t*13+i*1.715)%15
-      const covered = x>3.5 && x<12.5 && z>27 && z<36.5 && y<6
+      const covered = (Math.abs(x)<1.81 && z>16.4 && z<19.2 && y<3.35) || x>3.5 && x<12.5 && z>27 && z<36.5 && y<6
       this.lines[i] = x
       this.lines[i+1] = covered ? -3 : y
       this.lines[i+2] = z

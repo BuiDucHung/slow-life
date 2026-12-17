@@ -43,6 +43,7 @@ h1 i {font-weight:600;letter-spacing:-.073em}
 .menu nav .primary svg {color:inherit;fill:currentColor;width:18px;height:18px}
 .menu nav .primary:hover {background:#fffdf7;transform:translateY(-2px)}
 .menuFooter {position:absolute;bottom:calc(var(--bottom) + 8px);left:calc(var(--left) + 10px);right:calc(var(--right) + 10px);display:flex;justify-content:space-between;align-items:center}
+.menuFooter .circle:nth-child(2){margin-left:auto;margin-right:12px}
 .location {display:flex;align-items:center;gap:9px;font-size:.88rem;letter-spacing:.04em;text-shadow:0 2px 7px #14231c}
 .circle {border-radius:50%;border:1px solid #fff6dc73;width:47px;height:47px;min-height:0;background:#12221f55;backdrop-filter:blur(9px)}
 .circle:hover {background:#f9f5e936}
@@ -86,6 +87,7 @@ h1 i {font-weight:600;letter-spacing:-.073em}
 .credits>svg {margin:15px;color:#879565}
 .credits i,.journal i {font:italic 600 1.28rem var(--serif)}
 .credits .source {border-top:1px solid #334f4026;padding-top:20px;margin-top:24px}
+.credits footer {font-size:.9rem;font-weight:500;color:var(--pine)}
 .rest {gap:23px;color:var(--paper);background:#172c25de;backdrop-filter:blur(14px);animation:appear 1.2s ease}
 .journal {width:min(825px,100%);background:linear-gradient(98deg,#f7f4e9,#eee9db)}
 .journalBody {display:grid;grid-template-columns:minmax(180px,35%) 1fr;gap:30px}
@@ -138,6 +140,150 @@ kbd {display:inline-grid;place-items:center;font:500 .8rem 'Be Vietnam Pro',sans
 .touchActions .cast svg {width:28px;height:28px}
 .touchActions .cast:active {background:#e9c187}
 .reveal {position:fixed;right:var(--right);top:var(--top);opacity:.24;width:46px}
+.panel button:disabled {opacity:.53;cursor:default;transform:none}
+.specimen {background-image:url('/catches.webp');background-size:800% 600%;aspect-ratio:448/260}
+.journalBody {align-items:start;grid-template-columns:minmax(210px,36%) 1fr}
+.journal .index .tabs {margin:0 0 7px}
+.journal .index .tabs button {margin:0;border-radius:0;min-height:36px;font-size:.84rem;justify-content:center}
+.journal .index .tabs .selected {background:transparent;color:var(--pine)}
+.catalog {overflow:auto;max-height:min(420px,52vh);scrollbar-width:thin}
+.catalog button {text-align:left;font-size:.85rem}
+.habitat {font-size:.8rem;line-height:1.7;color:#8a653b;grid-column:1/-1;margin:0 0 14px}
+.tripMeta {font-size:.8rem;color:#ffdc9c}
+.drops {display:flex;justify-content:center;align-items:center;gap:7px;margin-top:8px;font-size:.8rem;color:#187272}
+.drops svg {width:16px}
+.panel.bazaar,.social {width:min(570px,100%);padding:26px 30px}
+.bazaar .tabs button,.social .tabs button,.regions button {font-size:.85rem}
+.wallet,.wallet span,.forge,.ingredient,.charm,.say {display:flex;gap:9px;align-items:center}
+.wallet,.forge {padding:14px 18px;border-radius:14px;background:linear-gradient(112deg,#173831,#426552);color:#fff8e5;justify-content:space-between;margin:0 0 14px;font-size:.92rem}
+.wallet svg,.forge svg,.forge strong {color:#ffce81}
+.wallet button {color:#ffdfa9;min-height:22px;padding:0}
+.bazaar .product>div:not(.illustration) {flex:1}
+.bazaar .product .illustration {width:74px;margin:0;height:46px;object-fit:contain}
+.product .miniRod {width:76px;height:44px}
+.ingredient {padding:7px;font-size:.85rem;border-bottom:1px solid #183c3020}
+.ingredient b {margin-left:auto}
+.forge {background:linear-gradient(130deg,#4a382c,#805735);padding:18px}
+.forge svg {width:37px;height:37px}
+.forge small {display:block;margin-top:5px}
+.forge strong {font-size:1.5rem}
+.charm,.receipt {font-size:.89rem;padding:8px 0;accent-color:var(--pine)}
+.receipt,.feed {border-radius:12px;background:#dce9d9;padding:12px 16px;margin-bottom:12px}
+.social form label {display:block;font-size:.86rem;margin-top:12px}
+.social input,.social select {cursor:auto;user-select:text;display:block;background:#fffaf0;border:1px solid #1d473f44;border-radius:11px;padding:12px;margin:6px 0;width:100%;min-width:0;font-size:1rem}
+.social select {cursor:pointer}
+.social .solid,.panel .done {width:100%;margin-top:10px}
+.say .solid {width:auto;margin:0}
+.feed {height:min(32vh,240px);overflow-y:auto;line-height:1.85;overflow-wrap:anywhere;font-size:.9rem}
+body[data-screen=meal] .overlay {align-items:flex-start;background:linear-gradient(90deg,#0419136b,transparent 65%);backdrop-filter:none}
+.panel.meal {width:min(370px,42%);background:#f7f4e9f5;padding:21px}
+.meal .actions {margin-top:7px}
+.meal .actions button {background:#dae6d9;font-size:.87rem;padding:0 10px}
+.meal header {margin-bottom:14px}
+.meal .feed {margin:12px 0 0;height:84px;font-size:.82rem}
+.meal .say button {margin:0;width:auto}
+.social .wallet span,.product div {overflow-wrap:anywhere}
+.social .product button,.social .wallet button {flex-shrink:0}
+.postcards .present {position:absolute;left:9px;top:9px;font-size:.7rem;color:white;background:#285042db;padding:5px;border-radius:9px}
+.panel .villageLink {margin-top:10px;padding:0;color:#316a56;font-size:.87rem}
+.panel .regions {margin-top:9px}
+body[data-screen=boats] .overlay {align-items:flex-start;backdrop-filter:none;background:linear-gradient(90deg,#071d1d9c,transparent 64%)}
+.panel.boatyard {width:min(435px,46%);padding:24px 28px;background:#faf6eaf7}
+.boatyard header {margin-bottom:15px}
+.boatyard .wallet {padding:12px}
+.boatList button {width:100%;justify-content:flex-start;min-height:52px;border-radius:11px;padding:0 12px;border:1px solid transparent;gap:9px;text-align:left}
+.boatList button[aria-pressed=true] {background:#e0ecdf;border-color:#92ae92}
+.boatList small {margin-left:auto;white-space:nowrap}
+.boatyard>.solid,.shop .yardLink {width:100%}
+.shop .yardLink {background:#dce9df}
+.boatSpeed,.boatStats,.boatStats span {display:flex;align-items:center;gap:6px;font-size:.8rem}
+.boatSpeed {color:#c2f5ec}
+.boatSpeed svg {width:16px}
+.boatStats {border-top:1px solid #1f4c3738;justify-content:space-between;margin-top:12px;padding-top:16px}
+.boatyard p.small {margin:10px 0 14px}
+@media(max-height:620px),(max-width:880px) {
+  .panel.boatyard {padding:12px 15px;width:min(355px,49%)}
+  .panel.boatyard header {margin-bottom:0}
+  .panel.boatyard .close {min-height:32px}
+  .boatyard header {margin:0}
+  .boatyard .wallet {padding:7px 10px;margin:3px 0}
+  .boatyard .wallet span,.boatStats span {font-size:.72rem}
+  .boatyard .boatList button {min-height:31px;font-size:.78rem;padding:0 6px}
+  .boatyard .boatList svg,.boatyard .boatStats svg {width:16px}
+  .boatStats {padding-top:6px;margin:4px 0}
+  .panel.boatyard p.small {font-size:.72rem;margin:4px 0}
+  .panel.boatyard>.solid {min-height:36px}
+  .touchActions .touchBoat {min-height:34px;font-size:.76rem}
+}
+.travel .postcards button {min-height:clamp(106px,19.5vh,210px)}
+.travel .postcards {margin-block:12px 16px}
+.shop.bazaar .ingredient {padding:4px 7px}
+.bazaar .forge {padding:12px 18px;margin-bottom:6px}
+.bazaar p.small {margin:7px 0}
+.bazaar .receipt {margin-bottom:8px;padding:7px 10px}
+.bazaar .done {min-height:34px;margin:0}
+.droplets.spray {animation-duration:.72s;opacity:.67}
+.hud .hotkeys {flex-wrap:wrap;max-width:calc(100% - 375px);justify-content:flex-end;gap:7px}
+.hud .hint {overflow-wrap:anywhere;max-width:100%}
+.travel {width:min(1110px,100%);padding:28px 32px}
+.travel header,.shop header {margin-bottom:14px}
+.tripTop,.tripTop span,.depart,.product {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tripTop span {font-size:.85rem}
+.tripTop .tabs {min-width:min(100%,330px);margin:0}
+.postcards {display:grid;grid-template-columns:repeat(5,1fr);gap:13px;margin:20px 0 22px}
+.postcards button {position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;border-radius:13px;min-height:clamp(142px,22vh,216px);padding:14px;color:white;text-align:left;text-shadow:0 1px 4px #102b27}
+.postcards img,.postcards button:after {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-2;transition:transform .32s}
+.postcards button:after {content:"";background:linear-gradient(transparent 32%,#071d1ee8 100%);z-index:-1}
+.postcards button:hover img {transform:scale(1.08)}
+.postcards button.selected {outline:3px solid #41705c;outline-offset:3px}
+.postcards em {display:inline-flex;align-items:center;gap:4px;position:absolute;right:9px;top:9px;padding:5px 7px;border-radius:100px;background:#11372dd9;font-size:.75rem;font-style:normal}
+.postcards em svg {width:16px;height:16px}
+.postcards strong {font:600 1.57rem/1.08 var(--serif)}
+.postcards small {color:#faeac8;font-size:.71rem;line-height:1.5}
+.travel p {margin:3px 0 0;font-size:.82rem}
+.travel>p {border-top:1px solid #324c4026;margin:15px 0 0;padding-top:11px}
+.depart button {white-space:nowrap;flex-shrink:0}
+.shop .options {min-height:0}
+.product {border-top:1px solid #344e4126;padding:9px 0;font-size:.93rem}
+.product button {background:#dae6d9;min-width:110px}
+.product small {display:block;color:#667467;margin-top:4px}
+.shop>.solid {width:100%;margin-top:9px}
+.brace {position:absolute;bottom:calc(var(--bottom) + 19px);left:var(--left);border-radius:40px;padding:0 15px;background:#17372bd9;border:1px solid #fff7;font-size:.88rem}
+.brace:active {background:#b17739}
+.balance {background:#112d2adc;border:1px solid #d8eeda6b;border-radius:14px;padding:8px 14px 10px;width:min(340px,100%);margin-bottom:4px}
+.balance>div:first-child {display:flex;align-items:center;gap:6px;font-size:.82rem;margin:0 0 5px}
+.balance b {margin-left:auto;font-weight:500;color:#ffda94}
+.balance .track {height:6px}
+.droplets {position:absolute;inset:0;box-shadow:inset 0 0 145px #00799da6;animation:dry 3.6s ease-out forwards;background:radial-gradient(ellipse at 10% 20%,transparent 5px,#baddff91 8px,transparent 10px),radial-gradient(ellipse at 81% 76%,transparent 9px,#c1ecff67 12px,transparent 15px);background-size:239px 281px,411px 324px}
+@keyframes dry {to{opacity:0;background-position:0 33vh,0 9vh}}
+@media(max-width:970px){
+  .postcards {grid-template-columns:repeat(3,1fr)}
+  .hotkeys {font-size:.72rem;gap:4px;flex-wrap:wrap;max-width:62%}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .travel {padding:13px 17px}
+  .travel header {margin-bottom:4px}
+  .travel .tripTop .tabs button {min-height:31px;font-size:.78rem}
+  .postcards {grid-template-columns:repeat(5,1fr);gap:9px;margin:10px 0}
+  .postcards button {min-height:clamp(76px,22vh,106px);padding:7px}
+  .postcards button.selected {outline-width:2px;outline-offset:2px}
+  .postcards strong {font-size:1.02rem}
+  .postcards small {display:none}
+  .postcards em {padding:3px;top:5px;right:5px;font-size:.65rem}
+  .postcards em svg {width:13px;height:13px}
+  .travel p,.tripTop span {font-size:.7rem}
+  .depart b,.travel button.solid {font-size:.81rem}
+  .catalog {max-height:46vh}
+  .balance {padding:4px 9px 6px}
+  .balance>div:first-child {font-size:.74rem}
+  .brace {padding:0 10px;font-size:.77rem;gap:5px}
+  .tripMeta {font-size:.68rem}
+}
+@media(max-width:580px) and (orientation:portrait){
+  .postcards {grid-template-columns:repeat(2,1fr)}
+  .depart,.tripTop {flex-direction:column;align-items:stretch}
+  .catalog {max-height:22vh}
+}
 .portrait {display:none;background:#213b32f5;text-align:center;gap:15px;padding:25px}
 .portrait svg {width:52px;height:52px;transform:rotate(90deg);color:var(--gold)}
 @keyframes appear {from{opacity:0} to{opacity:1}}
@@ -176,6 +322,7 @@ kbd {display:inline-grid;place-items:center;font:500 .8rem 'Be Vietnam Pro',sans
   .panel p {margin:8px 0;font-size:.86rem;line-height:1.5}
   .pausePanel>button {margin:1px 0}
   .panel .solid,.panel button {min-height:42px}
+  .travel .postcards button {min-height:clamp(74px,22vh,100px)}
   .settings .tabs {margin:0 0 5px}
   .settings .tabs button {min-height:32px;padding-bottom:4px}
   .options {min-height:0}
@@ -203,6 +350,17 @@ kbd {display:inline-grid;place-items:center;font:500 .8rem 'Be Vietnam Pro',sans
   .touchActions .cast {width:82px}
   .joystick {width:103px}
   .touchTop {gap:7px}
+  .touch .touchTop {gap:4px}
+  .touch .touchTop .circle {width:38px;height:38px}
+  .panel.bazaar,.panel.social {padding:14px 20px}
+  .panel.meal {padding:12px 14px}
+  .panel.meal button {min-height:32px;font-size:.78rem}
+  .meal .wallet,.meal header {margin-bottom:5px}
+  .meal .wallet {padding:8px}
+  .meal select {padding:5px}
+  .meal .actions {gap:3px}
+  .menu nav button,.menu nav .primary {min-height:36px}
+  .wallet,.forge {padding:10px 12px}
 }
 @media (max-width:580px) and (orientation:portrait) {
   .menuContent {left:50%;transform:translate(-50%,-50%)}

@@ -18,7 +18,7 @@ export function texture(name:string,u=1,v=1) {
   return tex
 }
 export function surface(color:T.ColorRepresentation,map?:T.Texture) {
-  return new T.MeshStandardMaterial({color,map,roughness:0.88})
+  return new T.MeshStandardMaterial({color,map:map??null,roughness:0.88})
 }
 export const pathZ = (x:number) => 26.55 + 0.19*x + Math.sin(x*0.78)*0.38
 export const nearPath = (x:number,z:number) => x>-1.4 && x<8.4 && Math.abs(z-pathZ(x))<1.05
@@ -42,6 +42,14 @@ export function batch(parent:T.Object3D,geo:T.BufferGeometry,mat:T.Material,item
 
 export class Landscape {
   obstacles: {x:number;z:number;r:number}[] = []
+  private terrainMesh!:T.Mesh
+  private ridge=new T.Group()
+  private woodland=new T.Group()
+  private vegetation=new T.Group()
+  private stones=new T.Group()
+  private trunks: typeof this.obstacles=[]
+  private rocks: typeof this.obstacles=[]
+  private place=0
   private breeze = {value:0}
   private clock = {value:0}
   private density: T.InstancedMesh[] = []
@@ -49,11 +57,27 @@ export class Landscape {
   private soil = surface(0xffffff,texture('grass',32,32))
   private rock = surface(0xb9c2be,texture('rock'))
   constructor(private scene:T.Scene) {
+    scene.add(this.ridge,this.woodland,this.vegetation,this.stones)
     this.terrain()
     this.pines()
+    this.trunks=this.obstacles
+    this.obstacles=[]
     this.plants()
     this.shore()
+    this.rocks=this.obstacles
+    this.change(0)
   }
+  change(place:number) {
+    this.place=place
+    const offshore=place===2 || place===9
+    this.terrainMesh.visible=this.stones.visible=!offshore
+    this.ridge.visible=![2,6,8,9].includes(place)
+    this.woodland.visible=[0,3,5,7,13,16,18,21,26].includes(place)
+    this.vegetation.visible=!offshore && place!==5
+    this.obstacles=offshore?[]:this.woodland.visible?[...this.trunks,...this.rocks]:this.rocks
+    this.terrainMesh.material=place===5||place===21?this.snow:this.soil
+  }
+  private snow=surface(0xe2f1ff)
   private sway(mat:T.Material, strength:number) {
     mat.onBeforeCompile = shader => {
       shader.uniforms.windTime = this.clock
@@ -94,6 +118,7 @@ export class Landscape {
     }
     const mesh = new T.Mesh(plane,this.soil)
     mesh.receiveShadow = true
+    this.terrainMesh=mesh
     this.scene.add(mesh)
     for(let ring=0;ring<3;ring++){
       const points:number[]=[], indices:number[]=[]
@@ -108,7 +133,7 @@ export class Landscape {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
       geo.setIndex(indices)
-      this.scene.add(new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:[0x4e706a,0x648487,0x93a9a9][ring]})))
+      this.ridge.add(new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:[0x4e706a,0x648487,0x93a9a9][ring]})))
     }
   }
   private pines() {
@@ -119,7 +144,7 @@ export class Landscape {
     for(let i=0;i<1700;i++){
       const x=random()*136-68, z=random()*136-68
       const edge=radius(x,z)
-      if(edge<1.04 || x>-6 && x<16 && z>21 && z<39 || nearPath(x,z)) continue
+      if(edge<1.04 || x>-17 && x<16 && z>21 && z<41 || nearPath(x,z)) continue
       const near = Math.abs(x)<47 && Math.abs(z)<47
       if(near && random()<0.45) continue
       const y=ground(x,z)-0.15
@@ -134,7 +159,7 @@ export class Landscape {
         this.obstacles.push({x,z,r:r+.22})
       }
     }
-    batch(this.scene,new T.CylinderGeometry(.63,1,1,8),surface(0xf6e8d5,texture('bark',1,3)),trunks,true)
+    batch(this.woodland,new T.CylinderGeometry(.63,1,1,8),surface(0xf6e8d5,texture('bark',1,3)),trunks,true)
     forest.forEach((items,index)=>{
       const trees = Array.from({length:3},(_,i)=>{
         const g = new T.PlaneGeometry(1,1,1,5).translate(0,.5,0).rotateY(i*Math.PI/3)
@@ -145,7 +170,7 @@ export class Landscape {
       const mat=new T.MeshLambertMaterial({map:atlas,side:T.DoubleSide,alphaTest:.43})
       this.sway(mat,0.034)
       items.sort((a,b)=>Math.hypot(a[0],a[2])-Math.hypot(b[0],b[2]))
-      this.trees.push(batch(this.scene,mergeGeometries(trees),mat,items,true))
+      this.trees.push(batch(this.woodland,mergeGeometries(trees),mat,items,true))
     })
   }
   private plants() {
@@ -166,7 +191,7 @@ export class Landscape {
     for(let i=0;i<8200;i++){
       const x=random()*88-44,z=random()*84-42
       const y=ground(x,z)
-      if(y<-.35 || nearPath(x,z) || (z>26.8 && z<36.5 && x>3.25 && x<12.65) || Math.abs(x)<2 && z>12 && z<28) continue
+      if(y<-.35 || nearPath(x,z) || (z>26.8 && z<38 && x>-16 && x<12.65) || Math.abs(x)<2 && z>12 && z<28) continue
       const waterside = y<.35
       const h=(.12+random()*.43)*(waterside ? 2.5 : 1)
       const size=.42+random()*.76
@@ -176,9 +201,9 @@ export class Landscape {
         heads.push([x,y+h,z,.032,.16,.032,0])
       }
     }
-    this.density.push(batch(this.scene,grassGeo,grassMat,grass))
-    batch(this.scene,new T.CylinderGeometry(.5,1,1,5),surface(0x7a853e),reeds)
-    batch(this.scene,new T.CylinderGeometry(.92,1,1,6),surface(0x76472f),heads)
+    this.density.push(batch(this.vegetation,grassGeo,grassMat,grass))
+    batch(this.vegetation,new T.CylinderGeometry(.5,1,1,5),surface(0x7a853e),reeds)
+    batch(this.vegetation,new T.CylinderGeometry(.92,1,1,6),surface(0x76472f),heads)
     const leaves:Placement[]=[],flowers:Placement[]=[],petals:Placement[]=[]
     for(const [cx,cz] of [[3.1,28.9],[3.4,30.3],[10.8,26.7],[12.9,28.4],[-3.3,26],[2.6,25.5],[13.6,29.4],[-6,26.1],[5,26.1]]) {
       for(let i=0;i<95;i++){
@@ -196,9 +221,9 @@ export class Landscape {
         }
       }
     }
-    batch(this.scene,new T.IcosahedronGeometry(1,0),surface(0xffffff),leaves)
-    batch(this.scene,new T.IcosahedronGeometry(1,1),surface(0xffffff),flowers)
-    this.density.push(batch(this.scene,new T.IcosahedronGeometry(1,0),surface(0xffffff),petals))
+    batch(this.vegetation,new T.IcosahedronGeometry(1,0),surface(0xffffff),leaves)
+    batch(this.vegetation,new T.IcosahedronGeometry(1,1),surface(0xffffff),flowers)
+    this.density.push(batch(this.vegetation,new T.IcosahedronGeometry(1,0),surface(0xffffff),petals))
   }
   private shore() {
     const rocks:Placement[]=[], stones:Placement[]=[]
@@ -221,8 +246,8 @@ export class Landscape {
       pos.setXYZ(i,x*(1+.17*Math.sin(y*4)),y*(1+.15*Math.cos(x*7)),z*(1+.19*Math.sin(x*5)))
     }
     geo.computeVertexNormals()
-    batch(this.scene,geo,this.rock,rocks,true)
-    batch(this.scene,geo,surface(0xdcdacc,texture('rock')),stones)
+    batch(this.stones,geo,this.rock,rocks,true)
+    batch(this.stones,geo,surface(0xdcdacc,texture('rock')),stones)
   }
   quality(q:Quality) {
     for(const mesh of this.density) mesh.count=Math.floor(mesh.instanceMatrix.count*({low:.34,medium:.68,high:1}[q]))
@@ -232,7 +257,7 @@ export class Landscape {
     this.breeze.value=.18+Math.min(1.2,wind/28)
     this.clock.value=t*(.72+wind*.018)
     this.rock.roughness=.92-.58*wet
-    this.soil.color.setScalar(1-wet*.34)
+    this.soil.color.set(this.place===7?0xffbb75:0xffffff).multiplyScalar(1-wet*.34)
     for (const mesh of this.density) {
       if (mesh.material instanceof T.MeshBasicMaterial) mesh.material.color.setScalar(.16+day*.79)
     }

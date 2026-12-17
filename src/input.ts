@@ -1,4 +1,4 @@
-export type Action = 'pause' | 'interact' | 'journal' | 'hud' | 'jump' | 'press' | 'release' | 'cancel'
+export type Action = 'pause' | 'interact' | 'journal' | 'hud' | 'jump' | 'press' | 'release' | 'cancel' | 'sip' | 'travel' | 'shop' | 'bait' | 'village' | 'view' | 'social' | 'help' | 'boats' | 'dock'
 export class InputManager {
   touch = matchMedia('(pointer:coarse)').matches
   keys = new Set<string>()
@@ -65,8 +65,18 @@ export class InputManager {
       if(!this.active) return
       this.keys.add(e.code)
       if(e.code==='Space') { e.preventDefault(); this.action('jump') }
+      if(e.code==='KeyC') this.action('sip')
+      if(e.code==='KeyM') this.action('travel')
+      if(e.code==='KeyB') this.action('shop')
+      if(e.code==='KeyF') this.action('bait')
       if(e.code==='KeyE') this.action('interact')
       if(e.code==='KeyH') this.action('hud')
+      if(e.code==='KeyL') this.action('village')
+      if(e.code==='KeyV') this.action('view')
+      if(e.code==='KeyT') this.action('boats')
+      if(e.code==='KeyR') this.action('dock')
+      if(e.code==='KeyN' || e.code==='Enter') this.action('social')
+      if(e.code==='KeyG') this.action('help')
       if(e.code==='ArrowRight' || e.code==='ArrowLeft') e.preventDefault()
     })
     window.addEventListener('keyup',e=>this.keys.delete(e.code))

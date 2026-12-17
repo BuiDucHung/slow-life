@@ -1,11 +1,21 @@
+import { species, places } from './collection'
+export { species }
 export type Mode = 'dalat' | 'local' | 'creative'
 export type Weather = 'sun' | 'mist' | 'rain'
 export type Quality = 'low' | 'medium' | 'high'
 export type Settings = {
+  drink: number
+  autoSip: boolean
+  autoFish: boolean
+  falls: boolean
+  radio: boolean
+  pet: boolean
   quality: Quality
   sensitivity: number
   volume: number
   hud: boolean
+  shake: number
+  thirdPerson: boolean
   mode: Mode
   weather: Weather
   hour: number
@@ -14,14 +24,15 @@ export type Settings = {
 export type RecordEntry = { count: number; kept: number; length: number; weight: number }
 export type Progress = {
   x: number; z: number; yaw: number; pitch: number
+  place: number; adventure: boolean; coins: number; unlocked: number[]; gear: number[]
+  bait: number; bigBait: boolean; grilled: number; falls: number
   journal: RecordEntry[]; door: boolean; lamp: boolean | null
+  basket: Record<number,number[]>
+  rod: number; levels: number[]; gems: number[]; meals: number; quest: number
+  outfit: number; outfits: number[]
+  boats: number[]; boat: number; heading: number
+  pot: {fish:number;veg:number;bowls:number}
 }
-export const species = [
-  { name: 'Cá rô phi', latin: 'Oreochromis niloticus', rarity: 'Phổ biến', min: 17, max: 39, mass: 2.1, force: 0.72, speed: 1.25, note: 'Thích nước nông ấm áp. Hãy thử thả phao gần bờ vào ban ngày.' },
-  { name: 'Cá chép', latin: 'Cyprinus carpio', rarity: 'Thường gặp', min: 27, max: 65, mass: 1.65, force: 1, speed: 1.8, note: 'Hay kiếm ăn lúc chạng vạng. Mưa nhẹ thường khiến cá chép bạo dạn hơn.' },
-  { name: 'Cá trắm cỏ', latin: 'Ctenopharyngodon idella', rarity: 'Ít gặp', min: 36, max: 86, mass: 1.22, force: 1.23, speed: 1.48, note: 'Lẩn trong cỏ nước hai bên bến. Cá trắm có sức kéo bền, hãy thu dây từng nhịp.' },
-  { name: 'Cá hồi vân', latin: 'Oncorhynchus mykiss', rarity: 'Quý hiếm', min: 26, max: 62, mass: 1.18, force: 1.13, speed: 2.7, note: 'Ưa vùng nước sâu, mát giữa hồ. Thử quăng xa vào sáng sớm có sương mù.' }
-]
 export function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem('sl1.' + key) || 'null') ?? fallback }
   catch { return fallback }
@@ -31,13 +42,24 @@ export function write(key: string, data: unknown) {
   catch { return false }
 }
 export function fresh(): Progress {
-  return { x: 0, z: 16.2, yaw: 0, pitch: -0.12, door: false, lamp: null,
+  return { place:0, adventure:false, coins:0, unlocked:places.flatMap((p,i)=>p.cost?[]:[i]), gear:[],
+    boats:[0],boat:-1,heading:0,
+    basket:{}, rod:0, levels:[0,-1,-1,-1], gems:[0,0,0,0,0], meals:0, quest:0, outfit:0, outfits:[0],pot:{fish:0,veg:0,bowls:0},
+    bait:0, bigBait:false, grilled:0, falls:0, x: 0, z: 16.2, yaw: 0, pitch: -0.12, door: false, lamp: null,
     journal: species.map(() => ({ count: 0, kept: 0, length: 0, weight: 0 })) }
+}
+export function loadProgress():Progress|null {
+  const old=read<Progress|null>('progress',null)
+  if(!old || !Array.isArray(old.journal)) return null
+  const base=fresh()
+  const progress={...base,...old,journal:base.journal.map((r,i)=>({...r,...old.journal[i]}))}
+  if(!places[progress.place]) progress.place=0
+  return progress
 }
 export function initialSettings(): Settings {
   const mobile = matchMedia('(pointer: coarse)').matches
   const quality = navigator.hardwareConcurrency < 5 ? 'low' : mobile ? 'medium' : 'high'
-  return { quality, sensitivity: 1, volume: 0.55, hud: true, mode: 'dalat', weather: 'sun',
+  return { shake:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2, thirdPerson:false, drink:0, autoSip:true, autoFish:false, falls:true, radio:false, pet:true, quality, sensitivity: 1, volume: 0.55, hud: true, mode: 'dalat', weather: 'sun',
     hour: 17.2, wind: 9, ...read('settings', {}) }
 }
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v))
@@ -56,7 +78,7 @@ export const onPorch = (x: number, z: number) => Math.abs(x - 8) < 4.35 && z > 2
 export function ground(x: number, z: number) {
   const d = (radius(x,z) - 1) * 26
   const rolling = Math.sin(x * 0.22) * Math.cos(z * 0.18) + 0.5 * Math.sin(z * 0.47 + x * 0.13)
-  const nearHome = clamp((Math.hypot(x - 5, z - 31) - 10) / 9)
+  const nearHome = clamp((Math.hypot(x, z - 31) - 17) / 9)
   return Math.min(0.44, d * 0.32) + nearHome * clamp(d / 8) * (1.7 + rolling) + Math.max(0, d - 21) * (0.15 + 0.05 * rolling)
 }
 export const floorAt = (x: number, z: number) => onDock(x,z) ? 0.61 : onPorch(x,z) ? 0.7 : ground(x,z)
